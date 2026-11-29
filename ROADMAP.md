@@ -87,9 +87,15 @@ remediation, references, timestamp`.
   never deleted and whose key is reported. Run order is now **explicit**
   (`order` attribute, sorted in the registry) instead of import-order dependent.
   64 tests total, ruff clean.
-- **Phase 4 — Condition-aware listing**
+- **Phase 4 — Condition-aware listing** ✅ *(current)*
   Paginated `ListObjectsV2` (streamed). On 403, probe the condition matrix, recurse
-  into `CommonPrefixes`, report the inferred policy shape.
+  into `CommonPrefixes`, report the inferred policy shape. *Delivered:* `listing.py`
+  (streaming `stream_pages`/`iter_keys`, `probe_condition`, `walk_tree` with
+  per-prefix denial handling) + `checks/listing.py`. **Cracks the lab live**: plain
+  list denied, but `{delimiter:'/', prefix:''}` permitted → recovered 7 keys
+  including `shared/hl_migration_project.zip`, correctly flagging `admin/` and
+  `migration-files/` as denied. Confirmed the lab needs BOTH s3:delimiter AND
+  s3:prefix. Tested with moto (pagination/recursion) + fakes (condition logic).
 - **Phase 5 — Versioning & recovery**
   `ListBucketVersions`, delete markers, recover versions via `GetObjectVersion`.
 - **Phase 6 — Content & verified secrets**

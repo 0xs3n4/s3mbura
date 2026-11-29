@@ -1,0 +1,9 @@
+# Normalise line endings: store everything with LF in the repo, let Git handle
+# the working-copy conversion per platform. Silences the Windows LF->CRLF noise.
+* text=auto eol=lf
+
+# Binary types Git must never touch.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary

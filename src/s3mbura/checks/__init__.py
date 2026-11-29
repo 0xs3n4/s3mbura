@@ -8,6 +8,7 @@ from __future__ import annotations
 from . import (
     effective_access,  # noqa: F401  (registers on import)
     existence,  # noqa: F401  (registers on import)
+    listing,  # noqa: F401  (registers on import)
     subresources,  # noqa: F401  (registers on import)
     target_info,  # noqa: F401  (registers on import)
 )
