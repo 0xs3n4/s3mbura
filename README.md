@@ -40,13 +40,20 @@ Requires **Python 3.11+**.
 
 ### Via pip
 
-> Not on PyPI yet — install straight from the repository:
+s3mbura is published on [PyPI](https://pypi.org/project/s3mbura/):
+
+```bash
+pip install s3mbura
+```
+
+Upgrade to the latest release with `pip install -U s3mbura`. Prefer an isolated
+CLI install? `pipx install s3mbura` works too.
+
+To try unreleased changes from `main`, install straight from the repository:
 
 ```bash
 pip install git+https://github.com/0xs3n4/s3mbura.git
 ```
-
-Once published, this becomes simply `pip install s3mbura`.
 
 ### Via git clone (for development)
 
