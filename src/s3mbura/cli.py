@@ -45,6 +45,14 @@ def build_parser() -> argparse.ArgumentParser:
                            help="allow downloading object contents (content scan)")
     intrusive.add_argument("--active", action="store_true",
                            help="allow write-probes (canary PutObject, never Delete)")
+    intrusive.add_argument("--account-id", action="store_true",
+                           help="recover the owner AWS account ID (noisy; ~120 requests). "
+                                "Needs --signed and --account-id-role")
+    intrusive.add_argument("--account-id-role", metavar="ROLE_ARN",
+                           help="role in your account to assume for --account-id")
+    intrusive.add_argument("--account-id-key", metavar="KEY",
+                           help="readable object key to probe for --account-id "
+                                "(default: first key found by listing)")
 
     out = p.add_argument_group("output")
     out.add_argument("--json", metavar="FILE",
@@ -83,6 +91,9 @@ def main(argv: list[str] | None = None) -> int:
         profile=args.profile,
         download=args.download,
         active=args.active,
+        account_id=args.account_id,
+        account_id_role=args.account_id_role,
+        account_id_key=args.account_id_key,
     )
     ctx = CheckContext(target=target, bus=bus, options=options)
 

@@ -91,6 +91,9 @@ s3mbura my-bucket --active                   # write-probe (canary PutObject, ne
 
 # Namespace discovery: enumerate likely bucket names from a keyword
 s3mbura acme --discover
+
+# Recover the owner AWS account ID (noisy; needs your creds + a role to assume)
+s3mbura my-bucket --signed --account-id --account-id-role arn:aws:iam::<you>:role/probe
 ```
 
 Accepts every S3 addressing style: bare name, virtual-hosted URL, path-style URL,

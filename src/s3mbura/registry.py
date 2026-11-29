@@ -30,11 +30,18 @@ class RunOptions:
         profile: str | None = None,
         download: bool = False,
         active: bool = False,
+        account_id: bool = False,
+        account_id_role: str | None = None,
+        account_id_key: str | None = None,
     ) -> None:
         self.signed = signed
         self.profile = profile
         self.download = download  # allow GetObject of bucket contents
         self.active = active      # allow write-probes (canary PutObject)
+        # Owner-account-ID enumeration (s3:ResourceAccount brute force).
+        self.account_id = account_id
+        self.account_id_role = account_id_role  # role to assume in the user's account
+        self.account_id_key = account_id_key    # explicit readable probe key
 
 
 class CheckContext:

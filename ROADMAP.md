@@ -127,9 +127,13 @@ remediation, references, timestamp`.
   shared containers); `discovery.py` + `--discover` (name-permutation recon via
   HEAD, bounded/concurrency-limited — found `huge-logistics.com` and
   `dev.huge-logistics.com` live); `Dockerfile` (multi-stage, non-root).
-  *Deferred:* account-ID enumeration (the practical techniques are noisy and
-  easy to misuse against third parties; left out on purpose until there's a
-  clean, authorised approach).
+  *Account-ID enumeration:* `account_id.py` + `checks/account_id.py` + `--account-id`
+  — recovers the owner AWS account ID via the `s3:ResourceAccount` StringLike
+  brute force (Ben Bridts, 2021): assumes a user-supplied role with an inline
+  session policy per candidate digit, HeadObject-probes a readable key, and
+  reconstructs all 12 digits (~120 requests). Opt-in, needs `--signed` +
+  `--account-id-role`; STS/S3 seams are injected so the digit search is fully
+  unit-tested.
 
 ## Testing strategy
 
