@@ -32,12 +32,38 @@ full design and build plan.
 > **Status:** early development (Phase 0 — foundation). The CLI runs and resolves
 > targets; the auditing checks are being built phase by phase.
 
-## Install (dev)
+## Install
+
+Requires **Python 3.11+**.
+
+### Via pip
+
+> Not on PyPI yet — install straight from the repository:
 
 ```bash
+pip install git+https://github.com/0xs3n4/s3mbura.git
+```
+
+Once published, this becomes simply `pip install s3mbura`.
+
+### Via git clone (for development)
+
+Clone and install in editable mode, so your changes take effect without reinstalling:
+
+```bash
+git clone https://github.com/0xs3n4/s3mbura.git
+cd s3mbura
+
 python -m venv .venv
-. .venv/Scripts/activate        # Windows:  .venv\Scripts\activate
-pip install -e ".[dev]"
+source .venv/bin/activate        # Windows PowerShell:  .venv\Scripts\Activate.ps1
+
+pip install -e ".[dev]"          # editable install + test/lint tooling
+```
+
+Either way you get the `s3mbura` command on your `PATH`. Verify with:
+
+```bash
+s3mbura --help
 ```
 
 ## Usage
