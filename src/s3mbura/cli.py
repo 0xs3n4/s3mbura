@@ -111,10 +111,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
     args = parser.parse_args(argv)
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.WARNING,
-        format="%(levelname)s %(name)s: %(message)s",
-    )
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    # -v turns on s3mbura's own debug logs only; botocore/urllib3 at DEBUG would
+    # bury the report under thousands of lines on stderr.
+    if args.verbose:
+        logging.getLogger("s3mbura").setLevel(logging.DEBUG)
 
     if args.discover:
         return _run_discovery(args)
