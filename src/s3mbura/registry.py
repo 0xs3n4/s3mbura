@@ -28,7 +28,7 @@ class RunOptions:
         *,
         signed: bool = False,
         profile: str | None = None,
-        download: bool = False,
+        scan: bool = False,
         active: bool = False,
         account_id: bool = False,
         account_id_role: str | None = None,
@@ -36,7 +36,7 @@ class RunOptions:
     ) -> None:
         self.signed = signed
         self.profile = profile
-        self.download = download  # allow GetObject of bucket contents
+        self.scan = scan  # allow GetObject + in-memory secret scan of contents
         self.active = active      # allow write-probes (canary PutObject)
         # Owner-account-ID enumeration (s3:ResourceAccount brute force).
         self.account_id = account_id

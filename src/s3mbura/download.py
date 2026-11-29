@@ -1,7 +1,7 @@
 """Download named objects to disk -- the ``--get`` action.
 
 Enumeration tells you a key *exists*; ``--get`` fetches it. This is distinct
-from the content check (``--download``), which streams objects through memory to
+from the content check (``--scan``), which streams objects through memory to
 scan for secrets and writes nothing to disk. Here the bytes land in a file you
 choose, so you can inspect the real artifact -- a backup, a zip, a config.
 

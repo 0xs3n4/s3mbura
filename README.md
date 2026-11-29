@@ -93,7 +93,7 @@ s3mbura my-bucket --sarif report.sarif       # SARIF 2.1.0 (GitHub code scanning
 s3mbura my-bucket --json-stdout              # JSON to stdout
 
 # Intrusive, opt-in (authorised targets only)
-s3mbura my-bucket --download                 # fetch + scan object content for secrets
+s3mbura my-bucket --scan                     # fetch + scan object content for secrets (in memory)
 s3mbura my-bucket --active                   # write-probe (canary PutObject, never deletes)
 
 # Download a specific object you found while auditing
@@ -128,7 +128,7 @@ This is an offensive-security tool. Use it **only** against buckets you own or a
 explicitly authorised to test (your own labs, CTFs, or in-scope engagements).
 
 - **Passive by default.** Metadata and permission checks are read-only.
-- `--download` is required before any object content is fetched (scanned in
+- `--scan` is required before any object content is fetched (scanned in
   memory for secrets; nothing is written to disk).
 - `--get KEY` downloads that exact object to disk (repeatable; `--out DIR` sets
   the destination, default the current directory). Naming the key is itself the
@@ -151,7 +151,7 @@ became the seed of the condition-aware listing idea.
 
 | Capability in s3mbura | Inspired by / idea from |
 |---|---|
-| Content & secret scanning (`--download`) | [BucketLoot](https://github.com/redhuntlabs/BucketLoot) (RedHunt Labs) |
+| Content & secret scanning (`--scan`) | [BucketLoot](https://github.com/redhuntlabs/BucketLoot) (RedHunt Labs) |
 | Permission / ACL enumeration model | [S3Scanner](https://github.com/sa7mon/S3Scanner) (sa7mon) |
 | Scope decision (S3-only, *not* multi-cloud) | [cloud_enum](https://github.com/initstring/cloud_enum) (initstring) — deliberately narrowed |
 | Check-registry + streaming findings, CIS/FSBP mapping | [Prowler](https://github.com/prowler-cloud/prowler) and [ScoutSuite](https://github.com/nccgroup/ScoutSuite) |
