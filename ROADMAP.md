@@ -1,4 +1,4 @@
-# s3audit — Design & Roadmap
+# 🦀 S3mburá (s3mbura) — Design & Roadmap
 
 A focused, AWS-native auditor for Amazon S3 that unifies the best of the existing
 tools (S3Scanner's permission model, BucketLoot's content scanning) and adds the

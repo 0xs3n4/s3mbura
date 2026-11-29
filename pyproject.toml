@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "s3audit"
+name = "s3mbura"
 version = "0.1.0"
-description = "A focused security auditor for Amazon S3 buckets."
+description = "S3mbura - a focused security auditor for Amazon S3 buckets."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -31,14 +31,14 @@ dev = [
 ]
 
 [project.scripts]
-s3audit = "s3audit.cli:main"
+s3mbura = "s3mbura.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/0xs3n4/s3audit"
-Issues = "https://github.com/0xs3n4/s3audit/issues"
+Homepage = "https://github.com/0xs3n4/s3mbura"
+Issues = "https://github.com/0xs3n4/s3mbura/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/s3audit"]
+packages = ["src/s3mbura"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

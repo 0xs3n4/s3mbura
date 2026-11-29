@@ -82,7 +82,7 @@ def run_all(ctx: CheckContext) -> None:
     abort the whole scan."""
     import logging
 
-    log = logging.getLogger("s3audit")
+    log = logging.getLogger("s3mbura")
     for check in all_checks():
         try:
             check.run(ctx)

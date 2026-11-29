@@ -1,4 +1,4 @@
-"""Allow ``python -m s3audit``."""
+"""Allow ``python -m s3mbura``."""
 from __future__ import annotations
 
 from .cli import main

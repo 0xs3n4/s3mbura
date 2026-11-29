@@ -18,7 +18,7 @@ htmlcov/
 
 # Tool output / scan artifacts
 output.json
-*.s3audit.json
+*.s3mbura.json
 
 # Secrets & local AWS config -- never commit
 .env

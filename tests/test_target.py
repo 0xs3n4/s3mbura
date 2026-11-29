@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from s3audit.target import Target, TargetParseError, resolve_target
+from s3mbura.target import Target, TargetParseError, resolve_target
 
 BUCKET = "dev.huge-logistics.com"
 

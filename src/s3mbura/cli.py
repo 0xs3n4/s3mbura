@@ -21,12 +21,12 @@ from .target import TargetParseError, resolve_target
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="s3audit",
+        prog="s3mbura",
         description="Focused security auditor for Amazon S3 buckets.",
         epilog="Use only against buckets you are authorised to test.",
     )
     p.add_argument("target", help="bucket name, domain, or S3 URL (any style)")
-    p.add_argument("--version", action="version", version=f"s3audit {__version__}")
+    p.add_argument("--version", action="version", version=f"s3mbura {__version__}")
 
     auth = p.add_argument_group("authentication")
     auth.add_argument("--signed", action="store_true",

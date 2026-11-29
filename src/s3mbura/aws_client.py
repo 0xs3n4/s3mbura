@@ -42,7 +42,7 @@ def make_s3_client(
     config_kwargs: dict = {
         "region_name": region or DEFAULT_REGION,
         "retries": {"max_attempts": _MAX_ATTEMPTS, "mode": "adaptive"},
-        "user_agent_extra": "s3audit",
+        "user_agent_extra": "s3mbura",
     }
     if not signed:
         config_kwargs["signature_version"] = UNSIGNED

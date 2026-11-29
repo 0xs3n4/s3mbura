@@ -1,8 +1,8 @@
 """Tests for the Finding model and the streaming FindingBus."""
 from __future__ import annotations
 
-from s3audit.findings import FindingBus
-from s3audit.models import Finding, Severity
+from s3mbura.findings import FindingBus
+from s3mbura.models import Finding, Severity
 
 
 def _finding(sev: Severity) -> Finding:

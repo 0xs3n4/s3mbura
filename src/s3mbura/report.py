@@ -55,7 +55,7 @@ def json_summary(bus: FindingBus) -> dict[str, Any]:
         counts[finding.severity.value] += 1
     max_sev = bus.max_severity()
     return {
-        "tool": "s3audit",
+        "tool": "s3mbura",
         "version": "0.1.0",
         "summary": {
             "total": len(bus),
