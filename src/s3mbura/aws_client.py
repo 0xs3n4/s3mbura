@@ -31,7 +31,7 @@ def make_s3_client(
     *,
     signed: bool = False,
     profile: str | None = None,
-) -> "S3Client":
+) -> S3Client:
     """Build an S3 client.
 
     Args:

@@ -35,7 +35,7 @@ def test_existing_statuses_mark_exists_true(monkeypatch, status: int) -> None:
 
 
 def test_404_marks_not_exists(monkeypatch) -> None:
-    bus, ctx = _run(monkeypatch, 404)
+    _, ctx = _run(monkeypatch, 404)
     assert ctx.shared["exists"] is False
 
 

@@ -49,7 +49,7 @@ def head_bucket(
     headers = {"Host": GLOBAL_HOST}
 
     if credentials is not None:
-        amz_date = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        amz_date = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
         authorization, signed_headers, _ = authorization_header(
             method="HEAD",
             url=f"https://{GLOBAL_HOST}{path}",

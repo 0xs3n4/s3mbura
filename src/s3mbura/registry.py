@@ -8,7 +8,6 @@ added without touching the ones that already exist.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any, Protocol, runtime_checkable
 
 from .aws_client import make_s3_client

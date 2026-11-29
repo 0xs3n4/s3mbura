@@ -13,9 +13,9 @@ import logging
 import sys
 
 from . import __version__
+from .findings import FindingBus
 from .registry import CheckContext, RunOptions, load_builtin_checks, run_all
 from .report import ConsoleReporter, json_summary, write_json
-from .findings import FindingBus
 from .target import TargetParseError, resolve_target
 
 

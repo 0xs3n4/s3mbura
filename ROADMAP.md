@@ -66,11 +66,17 @@ remediation, references, timestamp`.
   lever delivered:* a from-scratch SigV4 signer (`sigv4.py`), verified byte-for-byte
   against botocore, used to sign the probe in `--signed` mode. boto3 takes over for
   the typed sub-resource APIs from Phase 2.
-- **Phase 2 — Sub-resource sweep** (the "complete" part)
+- **Phase 2 — Sub-resource sweep** (the "complete" part) ✅ *(current)*
   ACL, policy, `GetBucketPolicyStatus`, PublicAccessBlock, CORS, website,
   versioning, logging, encryption, lifecycle, tagging, replication, notifications,
   ownership controls, request-payment. Each readable one = a finding, mapped to
-  CIS AWS Benchmark / AWS FSBP.
+  CIS AWS Benchmark / AWS FSBP. *Delivered:* `checks/subresources.py` — 15
+  independent probes behind a shared `_call` classifier (readable /
+  not-configured / access-denied); public ACL -> HIGH/CRITICAL, conditional
+  public policy -> MEDIUM (the lab's shape), missing BPA / logging -> MEDIUM, etc.
+  Access-denied results collapse into one summary finding instead of noise.
+  Tested with a deterministic `FakeS3` (every error-code branch) plus a moto
+  smoke test. 52 tests total.
 - **Phase 3 — Effective permissions**
   Combine ACL + policy + BPA into *effective* access. Anonymous read probe. Write
   probe only under `--active` (random-key canary, **never delete**).

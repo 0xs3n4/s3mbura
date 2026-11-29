@@ -78,7 +78,9 @@ def build_canonical_request(
         for key in sorted(query)
     )
     canonical_headers, signed_headers = _canonical_headers(headers)
-    canonical_request = "\n".join(
+    # The six lines below ARE the AWS SigV4 canonical request, in spec order;
+    # the explicit list documents that structure better than an f-string would.
+    canonical_request = "\n".join(  # noqa: FLY002
         [
             method.upper(),
             canonical_uri,
