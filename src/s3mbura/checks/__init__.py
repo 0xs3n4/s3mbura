@@ -6,6 +6,7 @@ tool grows, each new check module just needs to be imported here.
 from __future__ import annotations
 
 from . import (
+    effective_access,  # noqa: F401  (registers on import)
     existence,  # noqa: F401  (registers on import)
     subresources,  # noqa: F401  (registers on import)
     target_info,  # noqa: F401  (registers on import)

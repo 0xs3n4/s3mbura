@@ -63,6 +63,16 @@ class Check(Protocol):
     def run(self, ctx: CheckContext) -> None: ...
 
 
+# Default run order for a check that does not declare one. Checks execute in
+# ascending ``order`` so later phases can rely on data earlier ones stashed
+# (existence -> region, sweep -> access_signals, ...) regardless of import order.
+DEFAULT_ORDER = 100
+
+
+def _order_of(check: Check) -> int:
+    return getattr(check, "order", DEFAULT_ORDER)
+
+
 _REGISTRY: list[Check] = []
 
 
@@ -73,7 +83,8 @@ def register(check: Check) -> Check:
 
 
 def all_checks() -> list[Check]:
-    return list(_REGISTRY)
+    """Registered checks, ordered by their declared ``order`` (stable)."""
+    return sorted(_REGISTRY, key=_order_of)
 
 
 def run_all(ctx: CheckContext) -> None:

@@ -13,6 +13,7 @@ from ..registry import CheckContext, register
 
 class TargetInfoCheck:
     id = "target.resolved"
+    order = 10
 
     def run(self, ctx: CheckContext) -> None:
         t = ctx.target

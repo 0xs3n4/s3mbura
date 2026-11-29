@@ -111,6 +111,11 @@ def _note_denied(ctx: CheckContext, result: ApiResult) -> None:
     ctx.shared.setdefault("subresource_denied", []).append(result.method)
 
 
+def _signal(ctx: CheckContext, key: str, value: Any) -> None:
+    """Stash a structured access signal for the Phase 3 effective-access check."""
+    ctx.shared.setdefault("access_signals", {})[key] = value
+
+
 def _emit_unexpected(ctx: CheckContext, check_id: str, result: ApiResult) -> None:
     _emit(
         ctx,
@@ -139,6 +144,8 @@ def probe_acl(ctx: CheckContext, client: Any) -> None:
         uri = grantee.get("URI")
         if grantee.get("Type") == "Group" and uri in _PUBLIC_GROUPS:
             public.append({"group": _PUBLIC_GROUPS[uri], "permission": g.get("Permission")})
+
+    _signal(ctx, "acl_public", public or False)
 
     if not public:
         # ACL readable but no public grants. Reading it anonymously is itself a
@@ -195,6 +202,9 @@ def probe_policy(ctx: CheckContext, client: Any) -> None:
         summary = {"actions": stmt.get("Action"), "conditioned": "Condition" in stmt}
         (conditioned if "Condition" in stmt else unconditioned).append(summary)
 
+    _signal(ctx, "policy_public",
+            "unconditioned" if unconditioned else "conditional" if conditioned else False)
+
     if unconditioned:
         _emit(
             ctx, "bucket.policy",
@@ -243,6 +253,7 @@ def probe_policy_status(ctx: CheckContext, client: Any) -> None:
         return _emit_unexpected(ctx, "bucket.policy-status", r)
 
     is_public = (r.data or {}).get("PolicyStatus", {}).get("IsPublic", False)
+    _signal(ctx, "policy_status_public", bool(is_public))
     if is_public:
         _emit(
             ctx, "bucket.policy-status",
@@ -259,6 +270,7 @@ def probe_public_access_block(ctx: CheckContext, client: Any) -> None:
     if r.denied:
         return _note_denied(ctx, r)
     if r.error_code == "NoSuchPublicAccessBlockConfiguration":
+        _signal(ctx, "bpa", "missing")
         return _emit(
             ctx, "bucket.public-access-block",
             "Block Public Access is NOT configured on the bucket",
@@ -272,6 +284,7 @@ def probe_public_access_block(ctx: CheckContext, client: Any) -> None:
     cfg = (r.data or {}).get("PublicAccessBlockConfiguration", {})
     keys = ["BlockPublicAcls", "IgnorePublicAcls", "BlockPublicPolicy", "RestrictPublicBuckets"]
     disabled = [k for k in keys if not cfg.get(k, False)]
+    _signal(ctx, "bpa", "partial" if disabled else "full")
     if disabled:
         _emit(
             ctx, "bucket.public-access-block",
@@ -516,6 +529,7 @@ class SubResourceSweepCheck:
     """Reads every bucket sub-resource and turns each into a finding."""
 
     id = "bucket.subresources"
+    order = 30
 
     def run(self, ctx: CheckContext) -> None:
         if ctx.shared.get("exists") is False:

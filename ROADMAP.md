@@ -77,9 +77,16 @@ remediation, references, timestamp`.
   Access-denied results collapse into one summary finding instead of noise.
   Tested with a deterministic `FakeS3` (every error-code branch) plus a moto
   smoke test. 52 tests total.
-- **Phase 3 — Effective permissions**
+- **Phase 3 — Effective permissions** ✅ *(current)*
   Combine ACL + policy + BPA into *effective* access. Anonymous read probe. Write
   probe only under `--active` (random-key canary, **never delete**).
+  *Delivered:* `checks/effective_access.py` — empirical anonymous `list` + object
+  `read` (via HeadObject, no download) proving real access, reconciled with the
+  Phase 2 config signals honouring the **BPA-overrides-public** precedence rule;
+  `--active` canary PutObject (anonymous write → CRITICAL, signed → INFO) that is
+  never deleted and whose key is reported. Run order is now **explicit**
+  (`order` attribute, sorted in the registry) instead of import-order dependent.
+  64 tests total, ruff clean.
 - **Phase 4 — Condition-aware listing**
   Paginated `ListObjectsV2` (streamed). On 403, probe the condition matrix, recurse
   into `CommonPrefixes`, report the inferred policy shape.

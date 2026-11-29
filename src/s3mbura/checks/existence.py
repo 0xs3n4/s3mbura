@@ -21,6 +21,7 @@ from ..sigv4 import Credentials
 
 class ExistenceCheck:
     id = "bucket.existence"
+    order = 20
 
     def run(self, ctx: CheckContext) -> None:
         credentials = _resolve_credentials(ctx) if ctx.options.signed else None
