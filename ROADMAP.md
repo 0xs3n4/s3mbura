@@ -105,7 +105,7 @@ remediation, references, timestamp`.
   `recoverable_versions` for Phase 6. Tested end-to-end on moto (versioning,
   delete markers, GetObjectVersion) + a denied-path fake.
 - **Phase 6 — Content & verified secrets** ✅ *(current)*
-  Streamed `GetObject` under `--download`, extension filter, regex + entropy, live
+  Streamed `GetObject` under `--scan`, extension filter, regex + entropy, live
   verification of high-value candidates. *Delivered:* `secrets_scan.py` (curated
   high-signal rules, Shannon entropy, `redact`, `find_aws_pairs`,
   `verify_aws_credentials` via sts:GetCallerIdentity) + `checks/content.py`
@@ -145,6 +145,6 @@ remediation, references, timestamp`.
 
 ## Ethics & scope
 
-Authorised targets only. Passive by default; content download (`--download`) and
+Authorised targets only. Passive by default; content scan (`--scan`) and
 write-probes (`--active`) are opt-in, write-probes never delete, and all scanning
 is rate-limited to avoid impacting the target.

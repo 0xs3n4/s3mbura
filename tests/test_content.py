@@ -46,12 +46,12 @@ def _ids(bus):
     return [f.check_id for f in bus]
 
 
-def test_download_off_emits_skip(_creds) -> None:
+def test_scan_off_emits_skip(_creds) -> None:
     with mock_aws():
         c = boto3.client("s3", region_name="us-east-1")
         c.create_bucket(Bucket="scan-bucket")
         c.put_object(Bucket="scan-bucket", Key="a.env", Body=LEAK.encode())
-        bus, ctx = _ctx(c, ["a.env"])  # download defaults False
+        bus, ctx = _ctx(c, ["a.env"])  # scan defaults False
         ContentSecretsCheck().run(ctx)
         assert any("off" in f.title for f in bus)
         assert not any("aws-verified" in i for i in _ids(bus))
@@ -64,7 +64,7 @@ def test_verified_aws_key_is_critical(_creds, monkeypatch) -> None:
         c = boto3.client("s3", region_name="us-east-1")
         c.create_bucket(Bucket="scan-bucket")
         c.put_object(Bucket="scan-bucket", Key="config.env", Body=LEAK.encode())
-        bus, ctx = _ctx(c, ["config.env"], download=True)
+        bus, ctx = _ctx(c, ["config.env"], scan=True)
         ContentSecretsCheck().run(ctx)
 
         verified = [f for f in bus if f.check_id == "object.secrets.aws-verified"]
@@ -78,7 +78,7 @@ def test_unverified_key_stays_high_not_critical(_creds, monkeypatch) -> None:
         c = boto3.client("s3", region_name="us-east-1")
         c.create_bucket(Bucket="scan-bucket")
         c.put_object(Bucket="scan-bucket", Key="config.env", Body=LEAK.encode())
-        bus, ctx = _ctx(c, ["config.env"], download=True)
+        bus, ctx = _ctx(c, ["config.env"], scan=True)
         ContentSecretsCheck().run(ctx)
 
         assert not any(i == "object.secrets.aws-verified" for i in _ids(bus))
@@ -94,7 +94,7 @@ def test_scans_inside_zip(_creds, monkeypatch) -> None:
         c = boto3.client("s3", region_name="us-east-1")
         c.create_bucket(Bucket="scan-bucket")
         c.put_object(Bucket="scan-bucket", Key="archive.zip", Body=buf.getvalue())
-        bus, ctx = _ctx(c, ["archive.zip"], download=True)
+        bus, ctx = _ctx(c, ["archive.zip"], scan=True)
         ContentSecretsCheck().run(ctx)
 
         hits = [f for f in bus if f.check_id == "object.secrets.aws-access-key-id"]
@@ -106,6 +106,6 @@ def test_clean_object_reports_none(_creds) -> None:
         c = boto3.client("s3", region_name="us-east-1")
         c.create_bucket(Bucket="scan-bucket")
         c.put_object(Bucket="scan-bucket", Key="readme.md", Body=b"# hello\nnothing secret here")
-        bus, ctx = _ctx(c, ["readme.md"], download=True)
+        bus, ctx = _ctx(c, ["readme.md"], scan=True)
         ContentSecretsCheck().run(ctx)
         assert any("No secrets found" in f.title for f in bus)

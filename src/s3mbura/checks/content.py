@@ -1,6 +1,6 @@
 """Phase 6 check: content & verified secrets.
 
-Fetches reachable objects (only under ``--download``), scans them for secrets,
+Fetches reachable objects (only under ``--scan``), scans them for secrets,
 and -- the differentiator -- live-verifies AWS key pairs so a confirmed
 credential is reported as CRITICAL while unverified matches stay lower. Scans
 plain text objects and text entries inside ZIP archives (bounded, in memory,
@@ -65,9 +65,9 @@ class ContentSecretsCheck:
         if not keys and not recoverable:
             return
 
-        if not ctx.options.download:
+        if not ctx.options.scan:
             _emit(ctx, self.id,
-                  "Content/secret scanning is off (pass --download to fetch and scan objects)",
+                  "Content/secret scanning is off (pass --scan to fetch and scan objects)",
                   Severity.INFO,
                   evidence={"reachable_objects": len(keys),
                             "recoverable_objects": len(recoverable)})
