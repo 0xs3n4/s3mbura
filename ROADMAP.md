@@ -1,0 +1,101 @@
+# s3audit — Design & Roadmap
+
+A focused, AWS-native auditor for Amazon S3 that unifies the best of the existing
+tools (S3Scanner's permission model, BucketLoot's content scanning) and adds the
+pieces none of them do well. Built as a learning project — each module maps to a
+concrete piece of the S3 API.
+
+## Architecture: check registry + finding model
+
+The tool is a **registry of independent checks**, not a rigid pipeline. Each check
+declares an id, may read data a previous check stashed in `ctx.shared`, and emits
+`Finding` objects onto a streaming `FindingBus`. Reporters (console, JSON, later
+SARIF) subscribe to the bus and react immediately.
+
+```
+  target string
+       |
+  Target resolver  (4 addressing styles -> bucket + region + website?)
+       |
+  Check registry   (each check: run(ctx) -> emits Findings)
+       |
+  FindingBus       (streaming; severity; CIS / AWS FSBP mapping)
+       |
+  Reporters        (console live  +  JSON / SARIF)
+```
+
+A `Finding` is standardised: `check_id, title, severity, resource, evidence,
+remediation, references, timestamp`.
+
+## The four real differentiators
+
+1. **Full sub-resource sweep** — enumerate every readable bucket configuration,
+   not just the ACL. The most complete S3 config audit.
+2. **Versioned-object recovery** — if `ListBucketVersions` is reachable, recover
+   old / deleted objects via `GetObjectVersion` (recovers "deleted" secrets).
+3. **Condition-aware listing** — when listing is denied, probe the matrix of
+   policy condition keys (`delimiter`, `prefix`, `max-keys`), recurse into
+   `CommonPrefixes`, and **report the inferred policy shape** as a finding.
+   (Note: this is not a "bypass" — it sends the request shape the policy already
+   requires; `aws s3 ls` sends `delimiter=/` by default for the same reason.)
+4. **Verified secret findings** — regex + entropy, then live-verify high-value
+   candidates (e.g. an AWS key via `sts:GetCallerIdentity`) to kill false
+   positives. A focused scanner, not a trufflehog replacement.
+
+## Stack & key learning levers
+
+- **Python 3.11+ / boto3 + botocore** — closest mapping between code and the S3 API.
+- **Deliberate mix of boto3 and raw HTTP** — boto3 for structured calls; raw
+  `requests` where we need precise control over query params (condition-aware
+  listing). **Signing one SigV4 request by hand** (Phase 1) is the single most
+  valuable AWS learning exercise.
+- **Anonymous (UNSIGNED) vs signed (SigV4)** — both implemented.
+- **Adaptive retry / backoff and streaming are foundational**, not polish: S3
+  returns `503 SlowDown`, and buckets can hold millions of objects, so key lists
+  are streamed via generators, never buffered whole.
+
+## Phased build
+
+- **Phase 0 — Foundation** ✅ *(current)*
+  Project layout, CLI, target resolver (4 styles), `Finding` model + streaming
+  `FindingBus`, check registry, boto3 adaptive-retry client factory, console/JSON
+  reporters, tests.
+- **Phase 1 — Existence & region**
+  `HeadBucket`, `x-amz-bucket-region`, 301/307 redirects. *Learning lever:* hand-sign
+  one SigV4 request, then move to boto3.
+- **Phase 2 — Sub-resource sweep** (the "complete" part)
+  ACL, policy, `GetBucketPolicyStatus`, PublicAccessBlock, CORS, website,
+  versioning, logging, encryption, lifecycle, tagging, replication, notifications,
+  ownership controls, request-payment. Each readable one = a finding, mapped to
+  CIS AWS Benchmark / AWS FSBP.
+- **Phase 3 — Effective permissions**
+  Combine ACL + policy + BPA into *effective* access. Anonymous read probe. Write
+  probe only under `--active` (random-key canary, **never delete**).
+- **Phase 4 — Condition-aware listing**
+  Paginated `ListObjectsV2` (streamed). On 403, probe the condition matrix, recurse
+  into `CommonPrefixes`, report the inferred policy shape.
+- **Phase 5 — Versioning & recovery**
+  `ListBucketVersions`, delete markers, recover versions via `GetObjectVersion`.
+- **Phase 6 — Content & verified secrets**
+  Streamed `GetObject` under `--download`, extension filter, regex + entropy, live
+  verification of high-value candidates.
+- **Phase 7 — Output & credibility**
+  JSON + console + **SARIF**; severities anchored to CIS / AWS FSBP, remediation
+  per finding.
+- **Phase 8 — Optional**
+  Controlled concurrency, S3-only wordlist discovery, account-ID enumeration,
+  packaging / Docker.
+
+## Testing strategy
+
+- **Unit:** `moto` for the happy path (existence, simple ACL, unconditioned listing).
+- **Condition-aware listing** cannot be validated with `moto` (it does not evaluate
+  policy conditions) — use **LocalStack** or a real self-owned bucket with a
+  conditional `s3:delimiter` policy that reproduces the lab.
+- **Integration:** self-owned buckets in each config (public, versioned, CORS `*`, ...).
+
+## Ethics & scope
+
+Authorised targets only. Passive by default; content download (`--download`) and
+write-probes (`--active`) are opt-in, write-probes never delete, and all scanning
+is rate-limited to avoid impacting the target.
