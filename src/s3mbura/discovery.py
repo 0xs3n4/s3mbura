@@ -14,6 +14,8 @@ from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
+from .dns_region import best_region
+from .dns_region import lookup as dns_lookup
 from .http_probe import head_bucket
 
 # Common environment / purpose affixes seen in real bucket names.
@@ -85,7 +87,9 @@ def discover(
             return None
         if r.status in _EXISTS:
             access = "open" if r.status == 200 else "exists"
-            return Discovery(name, r.status, r.region, access)
+            # Header missing (rare): ask DNS before giving up on the region.
+            region = r.region or best_region(dns_lookup(name))
+            return Discovery(name, r.status, region, access)
         return None
 
     with ThreadPoolExecutor(max_workers=workers) as pool:

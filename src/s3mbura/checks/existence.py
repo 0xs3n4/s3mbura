@@ -8,11 +8,15 @@ Interprets a single ``HEAD /<bucket>`` against the global endpoint:
   * 404            -> does not exist (stop; later checks can skip).
 
 Region is taken from the ``x-amz-bucket-region`` response header and stashed in
-``ctx.shared['region']`` so every later check reuses it. Existence is stashed in
-``ctx.shared['exists']``.
+``ctx.shared['region']`` so every later check reuses it. DNS (the bucket's own
+CNAME and ``<bucket>.s3.amazonaws.com``, see :mod:`s3mbura.dns_region`) is kept
+as evidence, used as a fallback when the header is missing, and reported when it
+disagrees with the header. Existence is stashed in ``ctx.shared['exists']``.
 """
 from __future__ import annotations
 
+from ..dns_region import best_region
+from ..dns_region import lookup as dns_lookup
 from ..http_probe import head_bucket
 from ..models import Finding, Severity
 from ..registry import CheckContext, register
@@ -41,12 +45,55 @@ class ExistenceCheck:
             )
             return
 
-        region = result.region or ctx.target.region
+        dns = dns_lookup(ctx.target.bucket)
+        dns_region = best_region(dns)
+
+        if result.region:
+            region, region_source = result.region, "x-amz-bucket-region header"
+        elif ctx.target.region:
+            region, region_source = ctx.target.region, "target URL"
+        elif dns_region:
+            region, region_source = dns_region, "DNS"
+        else:
+            region, region_source = None, None
         if region:
             ctx.shared["region"] = region
 
         status = result.status
-        base_evidence = {"http_status": status, "region": region, "auth": auth_label}
+        base_evidence = {
+            "http_status": status,
+            "region": region,
+            "region_source": region_source,
+            "auth": auth_label,
+        }
+        if dns:
+            base_evidence["region_dns"] = {d.source: d.as_evidence() for d in dns}
+        where = f" in {region}" if region else ""
+
+        mismatched = [
+            d for d in dns
+            if result.region and not d.ambiguous and d.region != result.region
+        ]
+        if mismatched:
+            ctx.bus.emit(
+                Finding(
+                    check_id=self.id,
+                    title=(
+                        f"Region sources disagree: header says {result.region}, DNS "
+                        + ", ".join(f"{d.source} says {d.region}" for d in mismatched)
+                    ),
+                    severity=Severity.INFO,
+                    resource=ctx.target.bucket,
+                    evidence={
+                        "header_region": result.region,
+                        "region_dns": {d.source: d.as_evidence() for d in mismatched},
+                    },
+                    remediation=(
+                        "A CNAME pointing at an S3 endpoint in another region can be "
+                        "stale; check the DNS record still targets the intended bucket."
+                    ),
+                )
+            )
 
         if status == 404:
             ctx.shared["exists"] = False
@@ -67,7 +114,7 @@ class ExistenceCheck:
             ctx.bus.emit(
                 Finding(
                     check_id=self.id,
-                    title=f"Bucket exists; HeadBucket succeeded ({auth_label})",
+                    title=f"Bucket exists{where}; HeadBucket succeeded ({auth_label})",
                     # Anonymous HeadBucket succeeding is a mild openness signal.
                     severity=Severity.LOW if credentials is None else Severity.INFO,
                     resource=ctx.target.bucket,
@@ -83,7 +130,7 @@ class ExistenceCheck:
             ctx.bus.emit(
                 Finding(
                     check_id=self.id,
-                    title="Bucket exists but access is denied (locked bucket)",
+                    title=f"Bucket exists{where} but access is denied (locked bucket)",
                     severity=Severity.INFO,
                     resource=ctx.target.bucket,
                     evidence=base_evidence,
@@ -103,7 +150,7 @@ class ExistenceCheck:
             ctx.bus.emit(
                 Finding(
                     check_id=self.id,
-                    title=f"Bucket exists; unexpected HeadBucket status {status}",
+                    title=f"Bucket exists{where}; unexpected HeadBucket status {status}",
                     severity=Severity.INFO,
                     resource=ctx.target.bucket,
                     evidence=base_evidence,
