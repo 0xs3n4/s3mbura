@@ -104,9 +104,16 @@ remediation, references, timestamp`.
   recoverability with HeadObject on the old VersionId (no download) and stashes
   `recoverable_versions` for Phase 6. Tested end-to-end on moto (versioning,
   delete markers, GetObjectVersion) + a denied-path fake.
-- **Phase 6 — Content & verified secrets**
+- **Phase 6 — Content & verified secrets** ✅ *(current)*
   Streamed `GetObject` under `--download`, extension filter, regex + entropy, live
-  verification of high-value candidates.
+  verification of high-value candidates. *Delivered:* `secrets_scan.py` (curated
+  high-signal rules, Shannon entropy, `redact`, `find_aws_pairs`,
+  `verify_aws_credentials` via sts:GetCallerIdentity) + `checks/content.py`
+  (range-capped fetch, text + in-memory ZIP scanning with zip-bomb guards, scans
+  Phase-5 recovered versions too; nothing written to disk). Verified AWS key →
+  CRITICAL, unverified matches lower. Live: anonymous GetObject on the lab works;
+  pipeline fetches+scans end to end. Tests: detection unit + moto content/zip
+  with monkeypatched verification.
 - **Phase 7 — Output & credibility**
   JSON + console + **SARIF**; severities anchored to CIS / AWS FSBP, remediation
   per finding.
