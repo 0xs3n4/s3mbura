@@ -15,7 +15,7 @@ import sys
 from . import __version__
 from .findings import FindingBus
 from .registry import CheckContext, RunOptions, load_builtin_checks, run_all
-from .report import ConsoleReporter, json_summary, write_json, write_sarif
+from .report import ConsoleReporter, json_summary, print_summary, write_json, write_sarif
 from .target import TargetParseError, resolve_target
 
 DESCRIPTION = f"""\
@@ -143,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
 
     load_builtin_checks()
     run_all(ctx)
+
+    if not args.json_stdout:
+        print_summary(ctx, bus)
 
     if args.json:
         write_json(bus, args.json)
