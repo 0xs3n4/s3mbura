@@ -119,6 +119,38 @@ explicitly authorised to test (your own labs, CTFs, or in-scope engagements).
 - `--download` is required before any object content is fetched.
 - `--active` is required before any write-probe, and the tool **never deletes**.
 
+## Credits & inspiration
+
+s3mbura stands on the shoulders of the tools and researchers below. It does not
+reuse their code — every line here is original — but it openly borrows their
+ideas and tries to unify the best of each into one S3-focused tool.
+
+**Origin story.** This project started while solving the Pwned Labs lab
+[*AWS S3 Enumeration Basics*](https://pwnedlabs.io/), where
+[BucketLoot](https://github.com/redhuntlabs/BucketLoot) could not list a bucket
+whose policy conditioned `s3:ListBucket` on `s3:delimiter`. Explaining *why*
+(not a bug — the policy requires a request shape `aws s3 ls` happens to send)
+became the seed of the condition-aware listing idea.
+
+| Capability in s3mbura | Inspired by / idea from |
+|---|---|
+| Content & secret scanning (`--download`) | [BucketLoot](https://github.com/redhuntlabs/BucketLoot) (RedHunt Labs) |
+| Permission / ACL enumeration model | [S3Scanner](https://github.com/sa7mon/S3Scanner) (sa7mon) |
+| Scope decision (S3-only, *not* multi-cloud) | [cloud_enum](https://github.com/initstring/cloud_enum) (initstring) — deliberately narrowed |
+| Check-registry + streaming findings, CIS/FSBP mapping | [Prowler](https://github.com/prowler-cloud/prowler) and [ScoutSuite](https://github.com/nccgroup/ScoutSuite) |
+| Condition-aware listing (`s3:delimiter`/`s3:prefix`) | [Pwned Labs](https://pwnedlabs.io/) lab + the way `aws s3 ls` defaults to `delimiter=/` |
+| Owner account-ID enumeration (`--account-id`) | [s3-account-search](https://github.com/WeAreCloudar/s3-account-search) (Ben Bridts / Cloudar) and `bucky` (umair9747) |
+| The `s3:ResourceAccount` condition-key technique | [Ben Bridts, 2021](https://hackingthe.cloud/aws/enumeration/enumerate_metadata_via_iam_condition_keys/); generalised by [Plerion — conditional-love](https://github.com/plerionhq/conditional-love) |
+| Namespace / wordlist discovery (`--discover`) | S3Scanner and cloud_enum name-permutation approaches |
+| SARIF 2.1.0 output | severities anchored to the [CIS AWS Foundations Benchmark](https://www.cisecurity.org/benchmark/amazon_web_services) and [AWS Foundational Security Best Practices](https://docs.aws.amazon.com/securityhub/latest/userguide/fsbp-standard.html) |
+
+**Further reading** on the account-ID technique:
+[Plerion](https://www.plerion.com/blog/conditional-love-for-aws-metadata-enumeration),
+[Tracebit](https://tracebit.com/blog/how-to-find-the-aws-account-id-of-any-s3-bucket),
+[HackTricks Cloud](https://cloud.hacktricks.wiki/en/pentesting-cloud/aws-security/aws-unauthenticated-enum-access/aws-s3-unauthenticated-enum/index.html).
+
+Thanks to all of the above authors and maintainers.
+
 ## License
 
 MIT © 0xs3n4
