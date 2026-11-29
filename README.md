@@ -96,6 +96,11 @@ s3mbura my-bucket --json-stdout              # JSON to stdout
 s3mbura my-bucket --download                 # fetch + scan object content for secrets
 s3mbura my-bucket --active                   # write-probe (canary PutObject, never deletes)
 
+# Download a specific object you found while auditing
+s3mbura my-bucket --get shared/report.zip                 # save to the current directory
+s3mbura my-bucket --get shared/report.zip --get index.html --out loot/
+s3mbura my-bucket --get secret/backup.sql --signed --profile prod  # authenticated
+
 # Namespace discovery: enumerate likely bucket names from a keyword
 s3mbura acme --discover
 
@@ -123,7 +128,12 @@ This is an offensive-security tool. Use it **only** against buckets you own or a
 explicitly authorised to test (your own labs, CTFs, or in-scope engagements).
 
 - **Passive by default.** Metadata and permission checks are read-only.
-- `--download` is required before any object content is fetched.
+- `--download` is required before any object content is fetched (scanned in
+  memory for secrets; nothing is written to disk).
+- `--get KEY` downloads that exact object to disk (repeatable; `--out DIR` sets
+  the destination, default the current directory). Naming the key is itself the
+  authorisation, so it works anonymously or, with `--signed`, authenticated.
+  Keys keep their folder structure and can never escape `--out`.
 - `--active` is required before any write-probe, and the tool **never deletes**.
 
 ## Credits & inspiration
