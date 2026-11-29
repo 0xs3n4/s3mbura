@@ -11,4 +11,5 @@ from . import (
     listing,  # noqa: F401  (registers on import)
     subresources,  # noqa: F401  (registers on import)
     target_info,  # noqa: F401  (registers on import)
+    versioning,  # noqa: F401  (registers on import)
 )

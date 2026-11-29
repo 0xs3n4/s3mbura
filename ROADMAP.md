@@ -96,8 +96,14 @@ remediation, references, timestamp`.
   including `shared/hl_migration_project.zip`, correctly flagging `admin/` and
   `migration-files/` as denied. Confirmed the lab needs BOTH s3:delimiter AND
   s3:prefix. Tested with moto (pagination/recursion) + fakes (condition logic).
-- **Phase 5 — Versioning & recovery**
+- **Phase 5 — Versioning & recovery** ✅ *(current)*
   `ListBucketVersions`, delete markers, recover versions via `GetObjectVersion`.
+  *Delivered:* `versions.py` (streamed `collect_versions`, `recoverable_deleted`
+  = keys whose latest version is a delete marker but with readable content
+  underneath, `version_stats`) + `checks/versioning.py`, which confirms
+  recoverability with HeadObject on the old VersionId (no download) and stashes
+  `recoverable_versions` for Phase 6. Tested end-to-end on moto (versioning,
+  delete markers, GetObjectVersion) + a denied-path fake.
 - **Phase 6 — Content & verified secrets**
   Streamed `GetObject` under `--download`, extension filter, regex + entropy, live
   verification of high-value candidates.
