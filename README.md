@@ -29,8 +29,10 @@ full design and build plan.
 | Condition-aware listing | **Siri** — the crab walks sideways, sending the request shape the policy already accepts |
 | Verified secrets | **Samburá** — only the real crabs go in the basket; no false positives |
 
-> **Status:** early development (Phase 0 — foundation). The CLI runs and resolves
-> targets; the auditing checks are being built phase by phase.
+> **Status:** all 8 roadmap phases implemented — existence/region, full
+> sub-resource sweep, effective-access probes, condition-aware listing,
+> versioned-object recovery, verified-secret content scanning, JSON/SARIF
+> output, and concurrency + namespace discovery. See [`ROADMAP.md`](ROADMAP.md).
 
 ## Install
 
@@ -69,13 +71,38 @@ s3mbura --help
 ## Usage
 
 ```bash
-s3mbura dev.huge-logistics.com
-s3mbura https://s3.amazonaws.com/dev.huge-logistics.com --json report.json
-python -m s3mbura dev.huge-logistics.com -v
+# Audit a single bucket (passive, anonymous by default)
+s3mbura dev.huge-logistics.com -v
+
+# Any S3 addressing style works
+s3mbura https://s3.amazonaws.com/dev.huge-logistics.com
+
+# Authenticated (SigV4) audit with a named profile
+s3mbura my-bucket --signed --profile prod
+
+# Reports
+s3mbura my-bucket --json report.json        # full JSON
+s3mbura my-bucket --sarif report.sarif       # SARIF 2.1.0 (GitHub code scanning)
+s3mbura my-bucket --json-stdout              # JSON to stdout
+
+# Intrusive, opt-in (authorised targets only)
+s3mbura my-bucket --download                 # fetch + scan object content for secrets
+s3mbura my-bucket --active                   # write-probe (canary PutObject, never deletes)
+
+# Namespace discovery: enumerate likely bucket names from a keyword
+s3mbura acme --discover
 ```
 
 Accepts every S3 addressing style: bare name, virtual-hosted URL, path-style URL,
-and website endpoint.
+and website endpoint. Exit code is non-zero when a finding of MEDIUM severity or
+higher is reported.
+
+### Docker
+
+```bash
+docker build -t s3mbura .
+docker run --rm s3mbura dev.huge-logistics.com -v
+```
 
 > Planned to also ship as a module of **manguescan** (`manguescan s3`), keeping
 > *S3mburá* as the module's identity in the banner and docs.

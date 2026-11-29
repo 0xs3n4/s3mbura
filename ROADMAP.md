@@ -120,9 +120,16 @@ remediation, references, timestamp`.
   rule per check_id, numeric `security-severity` for GitHub code scanning,
   remediation in the message, `s3://` artifact location) and `--sarif FILE`;
   json_summary now uses the package version. Validated live on the lab.
-- **Phase 8 — Optional**
+- **Phase 8 — Optional** ✅ *(current)*
   Controlled concurrency, S3-only wordlist discovery, account-ID enumeration,
-  packaging / Docker.
+  packaging / Docker. *Delivered:* concurrent sub-resource sweep
+  (`ThreadPoolExecutor`, 8 workers, thread-safe `FindingBus` lock, pre-initialised
+  shared containers); `discovery.py` + `--discover` (name-permutation recon via
+  HEAD, bounded/concurrency-limited — found `huge-logistics.com` and
+  `dev.huge-logistics.com` live); `Dockerfile` (multi-stage, non-root).
+  *Deferred:* account-ID enumeration (the practical techniques are noisy and
+  easy to misuse against third parties; left out on purpose until there's a
+  clean, authorised approach).
 
 ## Testing strategy
 

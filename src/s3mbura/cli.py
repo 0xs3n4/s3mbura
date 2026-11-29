@@ -25,8 +25,14 @@ def build_parser() -> argparse.ArgumentParser:
         description="Focused security auditor for Amazon S3 buckets.",
         epilog="Use only against buckets you are authorised to test.",
     )
-    p.add_argument("target", help="bucket name, domain, or S3 URL (any style)")
+    p.add_argument("target", help="bucket name, domain, or S3 URL (any style); "
+                                   "with --discover, a keyword to enumerate")
     p.add_argument("--version", action="version", version=f"s3mbura {__version__}")
+
+    disco = p.add_argument_group("discovery")
+    disco.add_argument("--discover", action="store_true",
+                       help="treat TARGET as a keyword: generate and probe candidate "
+                            "bucket names instead of auditing a single bucket")
 
     auth = p.add_argument_group("authentication")
     auth.add_argument("--signed", action="store_true",
@@ -58,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
+
+    if args.discover:
+        return _run_discovery(args)
 
     try:
         target = resolve_target(args.target)
@@ -93,6 +102,25 @@ def main(argv: list[str] | None = None) -> int:
     if worst is not None and worst.rank >= 2:  # MEDIUM+
         return 1
     return 0
+
+
+def _run_discovery(args: argparse.Namespace) -> int:
+    """Namespace enumeration: generate candidate bucket names and probe them."""
+    from .discovery import candidate_names, discover
+
+    keyword = args.target
+    total = len(candidate_names([keyword]))
+    print(f"Probing {total} candidate bucket name(s) for keyword {keyword!r}...",
+          file=sys.stderr)
+
+    found = sorted(discover([keyword]), key=lambda d: d.bucket)
+    for d in found:
+        label = "OPEN  " if d.access == "open" else "exists"
+        region = d.region or "?"
+        print(f"[{label}] {d.bucket}  (HTTP {d.status}, region {region})")
+
+    print(f"\n{len(found)} existing bucket(s) found.", file=sys.stderr)
+    return 0 if not found else 1
 
 
 if __name__ == "__main__":

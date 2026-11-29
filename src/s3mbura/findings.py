@@ -8,6 +8,7 @@ everything in memory.
 """
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Iterator
 
 from .models import Finding, Severity
@@ -16,11 +17,17 @@ Subscriber = Callable[[Finding], None]
 
 
 class FindingBus:
-    """Central hub every check emits to and every reporter listens on."""
+    """Central hub every check emits to and every reporter listens on.
+
+    ``emit`` is guarded by a lock so checks that fan out across threads
+    (Phase 8 concurrency) can record findings and print to the console without
+    interleaving or racing on the list.
+    """
 
     def __init__(self) -> None:
         self._subscribers: list[Subscriber] = []
         self._findings: list[Finding] = []
+        self._lock = threading.Lock()
 
     def subscribe(self, callback: Subscriber) -> None:
         """Register a reporter to be called for every future finding."""
@@ -28,9 +35,10 @@ class FindingBus:
 
     def emit(self, finding: Finding) -> None:
         """Record a finding and notify all subscribers synchronously."""
-        self._findings.append(finding)
-        for callback in self._subscribers:
-            callback(finding)
+        with self._lock:
+            self._findings.append(finding)
+            for callback in self._subscribers:
+                callback(finding)
 
     @property
     def findings(self) -> list[Finding]:
