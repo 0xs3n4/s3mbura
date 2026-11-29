@@ -74,6 +74,17 @@ def test_download_keys_reports_each(_creds, tmp_path: Path) -> None:
     assert next(r for r in results if r.key == "missing.txt").error == "NoSuchKey"
 
 
+def test_leading_slash_in_key_is_stripped(_creds, tmp_path: Path) -> None:
+    # The real key is "shared/report.zip"; passing "/shared/report.zip" (as a
+    # user naturally would from the listing) must still hit the same object.
+    with mock_aws():
+        c = _bucket({"shared/report.zip": b"payload"})
+        result = download_key(c, "loot", "/shared/report.zip", tmp_path)
+    assert result.ok
+    assert result.key == "shared/report.zip"
+    assert (tmp_path / "shared" / "report.zip").read_bytes() == b"payload"
+
+
 def test_download_key_runs_under_moto(_creds, tmp_path: Path) -> None:
     with mock_aws():
         c = _bucket({"nested/a/b/c.bin": b"\x00\x01\x02"})

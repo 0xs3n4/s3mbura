@@ -64,6 +64,11 @@ def download_key(
     client, bucket: str, key: str, out_dir: Path, version_id: str | None = None
 ) -> DownloadResult:
     """Fetch one object and stream it to disk under ``out_dir``."""
+    # S3 object keys have no leading slash, and s3mbura prints them without one,
+    # so "/shared/x" would otherwise request a different (missing) key and get a
+    # misleading AccessDenied. Match the keys we display.
+    key = key.lstrip("/")
+
     try:
         dest = safe_destination(out_dir, key)
     except ValueError as exc:
