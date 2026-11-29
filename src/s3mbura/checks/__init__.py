@@ -6,3 +6,4 @@ tool grows, each new check module just needs to be imported here.
 from __future__ import annotations
 
 from . import target_info  # noqa: F401  (registers on import)
+from . import existence  # noqa: F401  (registers on import)

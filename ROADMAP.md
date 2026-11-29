@@ -56,13 +56,16 @@ remediation, references, timestamp`.
 
 ## Phased build
 
-- **Phase 0 — Foundation** ✅ *(current)*
+- **Phase 0 — Foundation** ✅
   Project layout, CLI, target resolver (4 styles), `Finding` model + streaming
   `FindingBus`, check registry, boto3 adaptive-retry client factory, console/JSON
   reporters, tests.
-- **Phase 1 — Existence & region**
-  `HeadBucket`, `x-amz-bucket-region`, 301/307 redirects. *Learning lever:* hand-sign
-  one SigV4 request, then move to boto3.
+- **Phase 1 — Existence & region** ✅ *(current)*
+  Raw-HTTP `HEAD /<bucket>` to the path-style global endpoint; reads
+  `x-amz-bucket-region` even on 403/404; classifies 200/403/301/404. *Learning
+  lever delivered:* a from-scratch SigV4 signer (`sigv4.py`), verified byte-for-byte
+  against botocore, used to sign the probe in `--signed` mode. boto3 takes over for
+  the typed sub-resource APIs from Phase 2.
 - **Phase 2 — Sub-resource sweep** (the "complete" part)
   ACL, policy, `GetBucketPolicyStatus`, PublicAccessBlock, CORS, website,
   versioning, logging, encryption, lifecycle, tagging, replication, notifications,
