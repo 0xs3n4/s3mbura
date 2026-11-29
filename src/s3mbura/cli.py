@@ -18,16 +18,52 @@ from .registry import CheckContext, RunOptions, load_builtin_checks, run_all
 from .report import ConsoleReporter, json_summary, write_json, write_sarif
 from .target import TargetParseError, resolve_target
 
+DESCRIPTION = f"""\
+S3mbura {__version__} - everything the bucket holds, in one basket.
+
+Focused security auditor for Amazon S3 buckets: permissions, full
+sub-resource sweep, condition-aware listing, versioned-object recovery
+and verified secret scanning. Passive and anonymous by default."""
+
+EPILOG = """\
+examples:
+  s3mbura my-bucket                         passive, anonymous audit
+  s3mbura my-bucket -v                      show evidence and remediation
+  s3mbura https://my-bucket.s3.amazonaws.com
+                                            any S3 addressing style works
+  s3mbura my-bucket --signed --profile prod authenticated (SigV4) audit
+  s3mbura my-bucket --json report.json      write the full JSON report
+  s3mbura my-bucket --sarif report.sarif    SARIF 2.1.0 for code scanning
+  s3mbura my-bucket --download              scan object contents for secrets
+  s3mbura acme --discover                   enumerate buckets from a keyword
+
+target formats:
+  bucket name           my-bucket
+  virtual-hosted URL    https://my-bucket.s3.us-east-1.amazonaws.com
+  path-style URL        https://s3.amazonaws.com/my-bucket
+  website endpoint      my-bucket.s3-website-us-east-1.amazonaws.com
+
+exit codes:
+  0  clean, or only LOW/INFO findings (discovery: no bucket found)
+  1  at least one MEDIUM+ finding (discovery: buckets found)
+  2  invalid arguments or unparseable target
+
+Use only against buckets you own or are authorised to test.
+--download and --active are opt-in; s3mbura never deletes anything.
+Docs: https://github.com/0xs3n4/s3mbura"""
+
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="s3mbura",
-        description="Focused security auditor for Amazon S3 buckets.",
-        epilog="Use only against buckets you are authorised to test.",
+        description=DESCRIPTION,
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("target", help="bucket name, domain, or S3 URL (any style); "
                                    "with --discover, a keyword to enumerate")
-    p.add_argument("--version", action="version", version=f"s3mbura {__version__}")
+    p.add_argument("-V", "--version", action="version",
+                   version=f"s3mbura {__version__}")
 
     disco = p.add_argument_group("discovery")
     disco.add_argument("--discover", action="store_true",
@@ -67,7 +103,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv:
+        # Bare `s3mbura` shows the full help menu instead of a terse usage error.
+        parser.print_help()
+        return 0
+    args = parser.parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
