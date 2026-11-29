@@ -114,9 +114,12 @@ remediation, references, timestamp`.
   CRITICAL, unverified matches lower. Live: anonymous GetObject on the lab works;
   pipeline fetches+scans end to end. Tests: detection unit + moto content/zip
   with monkeypatched verification.
-- **Phase 7 — Output & credibility**
+- **Phase 7 — Output & credibility** ✅ *(current)*
   JSON + console + **SARIF**; severities anchored to CIS / AWS FSBP, remediation
-  per finding.
+  per finding. *Delivered:* `sarif_report`/`write_sarif` (SARIF 2.1.0 with one
+  rule per check_id, numeric `security-severity` for GitHub code scanning,
+  remediation in the message, `s3://` artifact location) and `--sarif FILE`;
+  json_summary now uses the package version. Validated live on the lab.
 - **Phase 8 — Optional**
   Controlled concurrency, S3-only wordlist discovery, account-ID enumeration,
   packaging / Docker.

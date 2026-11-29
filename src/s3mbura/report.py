@@ -15,8 +15,11 @@ import json
 import sys
 from typing import Any, TextIO
 
+from . import __version__
 from .findings import FindingBus
 from .models import Finding, Severity
+
+_REPO_URL = "https://github.com/0xs3n4/s3mbura"
 
 # Plain ASCII tags keep output portable across terminals (no ANSI assumptions).
 _TAG = {
@@ -56,7 +59,7 @@ def json_summary(bus: FindingBus) -> dict[str, Any]:
     max_sev = bus.max_severity()
     return {
         "tool": "s3mbura",
-        "version": "0.1.0",
+        "version": __version__,
         "summary": {
             "total": len(bus),
             "by_severity": counts,
@@ -69,3 +72,66 @@ def json_summary(bus: FindingBus) -> dict[str, Any]:
 def write_json(bus: FindingBus, path: str) -> None:
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(json_summary(bus), fh, indent=2)
+
+
+# --- SARIF 2.1.0 ------------------------------------------------------------ #
+# Lets findings flow into GitHub code scanning, DefectDojo, etc. The numeric
+# "security-severity" is what those tools use to bucket results.
+_SARIF_LEVEL = {
+    Severity.CRITICAL: "error", Severity.HIGH: "error", Severity.MEDIUM: "warning",
+    Severity.LOW: "note", Severity.INFO: "note",
+}
+_SARIF_SCORE = {
+    Severity.CRITICAL: "9.5", Severity.HIGH: "8.0", Severity.MEDIUM: "5.5",
+    Severity.LOW: "3.0", Severity.INFO: "0.0",
+}
+
+
+def sarif_report(bus: FindingBus) -> dict[str, Any]:
+    """Serialise findings as a SARIF 2.1.0 document."""
+    rules: dict[str, dict[str, Any]] = {}
+    results: list[dict[str, Any]] = []
+
+    for f in bus:
+        if f.check_id not in rules:
+            rules[f.check_id] = {
+                "id": f.check_id,
+                "name": f.check_id.replace(".", "-"),
+                "shortDescription": {"text": f.title},
+                "helpUri": _REPO_URL,
+                "properties": {
+                    "security-severity": _SARIF_SCORE[f.severity],
+                    "tags": ["security", "s3", *f.references],
+                },
+            }
+        text = f.title
+        if f.remediation:
+            text += f"  Remediation: {f.remediation}"
+        results.append({
+            "ruleId": f.check_id,
+            "level": _SARIF_LEVEL[f.severity],
+            "message": {"text": text},
+            "properties": {"severity": f.severity.value, "evidence": f.evidence},
+            "locations": [{
+                "physicalLocation": {"artifactLocation": {"uri": f"s3://{f.resource}"}}
+            }],
+        })
+
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "s3mbura",
+                "version": __version__,
+                "informationUri": _REPO_URL,
+                "rules": list(rules.values()),
+            }},
+            "results": results,
+        }],
+    }
+
+
+def write_sarif(bus: FindingBus, path: str) -> None:
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(sarif_report(bus), fh, indent=2)

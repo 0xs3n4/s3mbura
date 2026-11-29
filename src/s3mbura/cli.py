@@ -15,7 +15,7 @@ import sys
 from . import __version__
 from .findings import FindingBus
 from .registry import CheckContext, RunOptions, load_builtin_checks, run_all
-from .report import ConsoleReporter, json_summary, write_json
+from .report import ConsoleReporter, json_summary, write_json, write_sarif
 from .target import TargetParseError, resolve_target
 
 
@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
                      help="write full JSON report to FILE")
     out.add_argument("--json-stdout", action="store_true",
                      help="print the JSON report to stdout instead of the table")
+    out.add_argument("--sarif", metavar="FILE",
+                     help="write a SARIF 2.1.0 report to FILE (GitHub code scanning, etc.)")
     out.add_argument("-v", "--verbose", action="store_true",
                      help="show evidence and remediation inline")
     return p
@@ -80,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json:
         write_json(bus, args.json)
+    if args.sarif:
+        write_sarif(bus, args.sarif)
     if args.json_stdout:
         json.dump(json_summary(bus), sys.stdout, indent=2)
         print()
